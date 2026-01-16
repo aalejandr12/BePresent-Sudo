@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>BePresent-Sudo</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#137fec",
+                        "background-dark": "#0f172a",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "1rem", "2xl": "1.5rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        @layer base {
+            body {
+                font-family: 'Manrope', sans-serif;
+            }
+        }
+        @layer components {
+            .input-field {
+                @apply w-full bg-slate-800/40 border border-slate-700/50 rounded-xl px-4 py-3.5 text-white placeholder-slate-500 transition-all duration-300 outline-none focus:border-primary focus:ring-4 focus:ring-primary/10;
+            }
+            .glass-card {
+                @apply bg-slate-900/40 backdrop-blur-xl border border-white/10 shadow-2xl;
+            }
+            .btn-primary-glow {
+                @apply w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl transition-all duration-300 shadow-[0_0_20px_rgba(19,127,236,0.3)] hover:shadow-[0_0_30px_rgba(19,127,236,0.5)] transform hover:-translate-y-0.5 active:translate-y-0;
+            }
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+        }
+        
+        /* Animación de entrada suave */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        
+        /* Efecto de brillo para Skeletons */
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+        
+        .skeleton {
+            animation: shimmer 2s infinite linear;
+            background: linear-gradient(to right, #1e293b 4%, #334155 25%, #1e293b 36%);
+            background-size: 1000px 100%;
+        }
+        
+        /* Spinner de carga circular simple */
+        .loader-spin {
+            border: 2px solid rgba(255,255,255,0.1);
+            border-left-color: #ffffff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin { 
+            0% { transform: rotate(0deg); } 
+            100% { transform: rotate(360deg); } 
+        }
+    </style>
+</head>
+<body class="bg-background-dark text-slate-200 min-h-screen p-6 relative overflow-y-auto">
+<div class="fixed inset-0 overflow-hidden pointer-events-none">
+<div class="absolute -top-[20%] -left-[10%] w-[60%] h-[60%] bg-primary/10 rounded-full blur-[120px]"></div>
+<div class="absolute -bottom-[20%] -right-[10%] w-[60%] h-[60%] bg-blue-900/10 rounded-full blur-[120px]"></div>
+</div>
+<div id="mainContainer" class="w-full max-w-md relative z-10 mx-auto my-10">
+<div class="flex flex-col items-center mb-10">
+<div class="size-16 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-4xl text-primary">schedule</span>
+</div>
+<h2 class="text-xs font-bold uppercase tracking-[0.3em] text-primary/80 mb-1">BePresent-Sudo</h2>
+</div>
+<div id="loginView" class="glass-card rounded-[2rem] p-8 md:p-10">
+<div class="text-center mb-10">
+<h1 class="text-3xl font-extrabold text-white mb-3">Bienvenido</h1>
+<p class="text-slate-400 text-sm">Ingresa tus credenciales para continuar</p>
+</div>
+<form id="loginForm" class="space-y-6">
+<div>
+<label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 ml-1" for="email">
+                        Correo electrónico
+                    </label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-xl">mail</span>
+<input class="input-field pl-12" id="email" placeholder="@aeropost.com" type="email"/>
+</div>
+</div>
+<div>
+<div class="mb-2 ml-1">
+<label class="text-xs font-bold uppercase tracking-wider text-slate-500" for="password">
+                            Contraseña
+                        </label>
+</div>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-xl">lock</span>
+<input class="input-field pl-12" id="password" placeholder="••••••••" type="password"/>
+</div>
+</div>
+<button class="btn-primary-glow group flex items-center justify-center gap-2" type="submit">
+                    Iniciar Sesión
+                    <span class="material-symbols-outlined text-xl transition-transform group-hover:translate-x-1">arrow_forward</span>
+</button>
+</form>
+<div class="mt-8 pt-8 border-t border-white/5 text-center">
+<p class="text-slate-500 text-sm font-medium">
+                    Si tienes problemas para iniciar sesión contacta a <a class="text-white hover:text-primary transition-colors font-bold" href="mailto:caramirez@aeropost.com">caramirez@aeropost.com</a>
+</p>
+</div>
+</div>
+
+ <!-- SPA principal -->
+ <div id="appView" class="hidden glass-card rounded-[2rem] p-4 md:p-6">
+     <div class="flex items-center justify-between mb-4">
+         <h2 class="text-xl font-bold">Panel</h2>
+         <button id="logoutBtn" class="px-4 py-2 rounded-xl bg-red-600/80 hover:bg-red-600 text-white font-bold transition-all flex items-center gap-2">
+             <span class="material-symbols-outlined text-sm">logout</span> Cerrar Sesión
+         </button>
+     </div>
+     <div class="flex gap-2 mb-4">
+         <button id="tabFrasesBtn" class="px-4 py-2 rounded-xl bg-slate-800 text-white border border-white/10">Frases</button>
+         <button id="tabReporteBtn" class="px-4 py-2 rounded-xl bg-slate-800 text-white border border-white/10">Reportería CSV</button>
+     </div>
+
+     <!-- Frases -->
+     <div id="frasesView" class="space-y-6">
+         <!-- Nuevo agregador -->
+         <div class="glass-card rounded-2xl p-5 border-l-4 border-l-primary">
+             <h3 class="text-sm font-bold uppercase tracking-wider text-primary mb-4">+ Agregar Frase</h3>
+             <div class="space-y-4">
+                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                     <div>
+                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Condición</label>
+                         <select id="condicionSelect" class="input-field">
+                             <option value="Inicio">🟢 Inicio</option>
+                             <option value="Break">🔵 Break</option>
+                             <option value="Fin">🔴 Fin</option>
+                         </select>
+                     </div>
+                     <div class="md:col-span-2">
+                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Frase o Mensaje</label>
+                         <input id="fraseInput" class="input-field" placeholder="Escribe lo que deseas guardar..." />
+                     </div>
+                 </div>
+                 <div class="flex gap-3">
+                     <button id="addFraseBtn" class="flex-1 bg-primary hover:bg-primary/90 text-white font-bold py-3 rounded-xl transition-all duration-300 flex items-center justify-center gap-2">
+                         <span class="material-symbols-outlined">add_circle</span> Agregar
+                     </button>
+                     <span id="fraseStatus" class="text-sm text-slate-400 flex items-center"></span>
+                 </div>
+             </div>
+         </div>
+
+         <!-- Listado de frases por condición -->
+         <div class="space-y-4">
+             <h3 class="text-lg font-bold flex items-center gap-2">
+                 <span class="material-symbols-outlined text-primary">list_alt</span> Frases Guardadas
+             </h3>
+             <div id="frasesList" class="space-y-3"></div>
+             <div id="frasesEmpty" class="text-center py-8 text-slate-500">
+                 <span class="material-symbols-outlined text-5xl opacity-30 block mb-2">inbox</span>
+                 <p>No hay frases aún. ¡Agrega una para empezar!</p>
+             </div>
+         </div>
+     </div>
+
+     <!-- Reportería -->
+     <div id="reporteView" class="hidden space-y-6">
+         <!-- Selector de fechas -->
+         <div class="glass-card rounded-2xl p-5 border-l-4 border-l-primary">
+             <h3 class="text-sm font-bold uppercase tracking-wider text-primary mb-4">📅 Filtrar por Fechas</h3>
+             <div class="space-y-4">
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div>
+                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Desde</label>
+                         <div class="relative">
+                             <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">calendar_month</span>
+                             <input id="desdeInput" type="date" class="input-field pl-12" />
+                         </div>
+                     </div>
+                     <div>
+                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Hasta</label>
+                         <div class="relative">
+                             <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">calendar_month</span>
+                             <input id="hastaInput" type="date" class="input-field pl-12" />
+                         </div>
+                     </div>
+                 </div>
+                 <button id="descargarCsvBtn" class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(19,127,236,0.3)] hover:shadow-[0_0_30px_rgba(19,127,236,0.5)]">
+                     <span class="material-symbols-outlined">download</span> Descargar Reportería CSV
+                 </button>
+             </div>
+         </div>
+
+         <!-- Estado y información -->
+         <div class="glass-card rounded-2xl p-5">
+             <div class="space-y-3">
+                 <div class="flex items-center gap-3">
+                     <span class="material-symbols-outlined text-primary">info</span>
+                     <span class="text-sm text-slate-400">Selecciona un rango de fechas para descargar el reporte de marcaciones</span>
+                 </div>
+                 <div id="csvStatus" class="text-sm text-slate-300 font-medium flex items-center gap-2">
+                     <span class="text-slate-500">Listo para descargar</span>
+                 </div>
+                 <div id="csvProgress" class="hidden">
+                     <div class="flex items-center gap-3 mb-2">
+                         <div class="animate-spin">
+                             <span class="material-symbols-outlined text-primary">hourglass_bottom</span>
+                         </div>
+                         <span class="text-sm text-slate-300">Generando archivo...</span>
+                     </div>
+                     <div class="w-full bg-slate-800 rounded-full h-1"></div>
+                 </div>
+             </div>
+         </div>
+     </div>
+ </div>
+ </div>
+<div class="mt-12 text-center text-slate-600">
+<p class="text-xs font-medium tracking-wide">© 2026 BePresent-Sudo</p>
+ </div>
+</div>
+
+<script>
+    // Verificar sesión al cargar
+    window.addEventListener('DOMContentLoaded', function() {
+        const savedSession = localStorage.getItem('bepresent_session');
+        if (savedSession) {
+            try {
+                const sessionData = JSON.parse(savedSession);
+                changeView('loginView', 'appView');
+            } catch (e) {
+                localStorage.removeItem('bepresent_session');
+            }
+        }
+    });
+
+    // Login
+    document.getElementById('loginForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value.trim();
+        
+        // Obtener botón y guardar texto original
+        const btn = e.submitter || e.target.querySelector('button[type="submit"]');
+        const originalText = btn.innerHTML;
+        
+        // CAMBIO VISUAL: Mostrar spinner
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<div class="loader-spin"></div> <span class="ml-2">Verificando...</span>`;
+            btn.classList.add('opacity-80', 'cursor-not-allowed');
+        }
+        
+        google.script.run
+            .withSuccessHandler(function (res) {
+                // Restaurar botón
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                }
+                
+                if (res && res.success) {
+                    // Guardar sesión en localStorage
+                    const sessionData = {
+                        email: res.user && res.user.email ? res.user.email : email,
+                        timestamp: new Date().getTime()
+                    };
+                    localStorage.setItem('bepresent_session', JSON.stringify(sessionData));
+                    
+                    // Transición suave
+                    changeView('loginView', 'appView');
+                } else {
+                    alert(res && res.message ? res.message : 'Error de autenticación');
+                }
+            })
+            .withFailureHandler(function (err) {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                }
+                alert('Error: ' + (err && err.message ? err.message : err));
+            })
+            .login(email, password);
+    });
+
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', function() {
+        localStorage.removeItem('bepresent_session');
+        
+        // Ocultar app y mostrar login con animación
+        document.getElementById('appView').classList.add('hidden');
+        const loginView = document.getElementById('loginView');
+        loginView.classList.remove('hidden');
+        loginView.classList.add('animate-fade-in');
+        
+        // Reducir contenedor
+        document.getElementById('mainContainer').classList.remove('max-w-7xl');
+        document.getElementById('mainContainer').classList.add('max-w-md');
+        
+        // Limpiar campos
+        document.getElementById('email').value = '';
+        document.getElementById('password').value = '';
+    });
+
+    // Función de transición suave entre vistas
+    function changeView(hideId, showId) {
+        const hideEl = document.getElementById(hideId);
+        const showEl = document.getElementById(showId);
+        
+        // Ocultar actual
+        hideEl.classList.add('hidden');
+        
+        // Mostrar nueva y agregar animación
+        showEl.classList.remove('hidden');
+        showEl.classList.add('animate-fade-in');
+        
+        if(showId === 'appView') {
+            expandContainer();
+            loadFrases();
+        }
+    }
+    
+    // Expandir contenedor al entrar a la app
+    function expandContainer() {
+        const container = document.getElementById('mainContainer');
+        container.classList.remove('max-w-md');
+        container.classList.add('max-w-7xl');
+    }
+
+    // Tabs
+    const frasesView = document.getElementById('frasesView');
+    const reporteView = document.getElementById('reporteView');
+    document.getElementById('tabFrasesBtn').addEventListener('click', function(){
+        frasesView.classList.remove('hidden');
+        reporteView.classList.add('hidden');
+    });
+    document.getElementById('tabReporteBtn').addEventListener('click', function(){
+        frasesView.classList.add('hidden');
+        reporteView.classList.remove('hidden');
+    });
+
+    // Frases: cargar, agregar, borrar
+    // Función para mostrar el esqueleto de carga
+    function renderSkeleton() {
+        const cont = document.getElementById('frasesList');
+        cont.innerHTML = ''; // Limpiar
+        document.getElementById('frasesEmpty').classList.add('hidden');
+
+        // Crear 3 tarjetas falsas animadas
+        for (let i = 0; i < 3; i++) {
+            cont.innerHTML += `
+                <div class="bg-slate-800/20 border border-white/5 rounded-2xl p-4 animate-fade-in" style="animation-delay: ${i * 100}ms">
+                    <div class="h-6 w-32 skeleton rounded mb-3"></div>
+                    <div class="space-y-2">
+                        <div class="h-10 w-full skeleton rounded-lg"></div>
+                        <div class="h-10 w-full skeleton rounded-lg"></div>
+                    </div>
+                </div>
+            `;
+        }
+    }
+    
+    function renderFrases(list) {
+        const cont = document.getElementById('frasesList');
+        const empty = document.getElementById('frasesEmpty');
+        cont.innerHTML = '';
+        
+        // Agrupar por condición
+        const groups = { Inicio: [], Break: [], Fin: [] };
+        (list || []).forEach(item => {
+            if (!groups[item.condicion]) groups[item.condicion] = [];
+            groups[item.condicion].push(item);
+        });
+
+        const hasAny = list && list.length > 0;
+        empty.classList.toggle('hidden', hasAny);
+
+        const condColors = {
+            'Inicio': { icon: '🟢', bg: 'bg-green-900/20', border: 'border-green-500/30', text: 'text-green-400' },
+            'Break': { icon: '🔵', bg: 'bg-blue-900/20', border: 'border-blue-500/30', text: 'text-blue-400' },
+            'Fin': { icon: '🔴', bg: 'bg-red-900/20', border: 'border-red-500/30', text: 'text-red-400' }
+        };
+
+        Object.keys(groups).forEach(cond => {
+            const items = groups[cond];
+            if (items.length === 0) return;
+            
+            const style = condColors[cond] || condColors['Inicio'];
+            const card = document.createElement('div');
+            card.className = `${style.bg} border ${style.border} rounded-2xl p-4`;
+            
+            const header = document.createElement('div');
+            header.className = `${style.text} font-bold mb-3 flex items-center gap-2`;
+            header.innerHTML = `<span>${style.icon}</span> ${cond} <span class="text-xs font-normal text-slate-400">(${items.length})</span>`;
+            card.appendChild(header);
+
+            const itemsContainer = document.createElement('div');
+            itemsContainer.className = 'space-y-2';
+
+            items.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-800/40 border border-white/5 hover:border-white/10 transition-all';
+                
+                const txt = document.createElement('div');
+                txt.className = 'flex-1 text-slate-200 text-sm';
+                txt.textContent = item.frase;
+                
+                const del = document.createElement('button');
+                del.className = 'px-3 py-1.5 rounded-lg bg-red-600/80 hover:bg-red-600 text-white text-xs font-bold transition-all flex items-center gap-1';
+                del.innerHTML = '<span class="material-symbols-outlined text-sm">delete</span> Borrar';
+                del.addEventListener('click', function(){
+                    deleteFrase(item.rowNumber);
+                });
+                
+                row.appendChild(txt);
+                row.appendChild(del);
+                itemsContainer.appendChild(row);
+            });
+
+            card.appendChild(itemsContainer);
+            cont.appendChild(card);
+        });
+    }
+
+    function loadFrases() {
+        // Mostrar Skeleton antes de llamar al servidor
+        renderSkeleton();
+        
+        google.script.run
+            .withSuccessHandler(function(res){ 
+                // Pequeño timeout para apreciar la animación (opcional)
+                setTimeout(() => { renderFrases(res || []); }, 500);
+            })
+            .withFailureHandler(function(err){ 
+                alert('Error cargando frases: ' + (err && err.message ? err.message : err)); 
+            })
+            .listFrases();
+    }
+
+    document.getElementById('addFraseBtn').addEventListener('click', function(){
+        const condicion = document.getElementById('condicionSelect').value;
+        const frase = document.getElementById('fraseInput').value.trim();
+        const status = document.getElementById('fraseStatus');
+        if (!frase) { 
+            status.innerHTML = '<span class="material-symbols-outlined text-red-400">error</span> <span class="text-red-400">La frase no puede estar vacía</span>'; 
+            return; 
+        }
+        status.innerHTML = '<span class="material-symbols-outlined text-blue-400 animate-spin">hourglass_bottom</span> <span>Agregando...</span>';
+        google.script.run
+            .withSuccessHandler(function(){
+                status.innerHTML = '<span class="material-symbols-outlined text-green-400">check_circle</span> <span class="text-green-400">✓ Agregado</span>';
+                document.getElementById('fraseInput').value = '';
+                setTimeout(() => { status.textContent = ''; }, 2000);
+                loadFrases();
+            })
+            .withFailureHandler(function(err){ 
+                status.innerHTML = '<span class="material-symbols-outlined text-red-400">error</span> <span class="text-red-400">Error: ' + (err && err.message ? err.message : err) + '</span>'; 
+            })
+            .addFrase(condicion, frase);
+    });
+
+    function deleteFrase(rowNumber){
+        google.script.run
+            .withSuccessHandler(function(){ loadFrases(); })
+            .withFailureHandler(function(err){ alert('Error borrando: ' + (err && err.message ? err.message : err)); })
+            .deleteFraseByRow(rowNumber);
+    }
+
+    // Reportería CSV
+    document.getElementById('descargarCsvBtn').addEventListener('click', function(){
+        const desde = document.getElementById('desdeInput').value; // yyyy-MM-dd
+        const hasta = document.getElementById('hastaInput').value;
+        const status = document.getElementById('csvStatus');
+        const progress = document.getElementById('csvProgress');
+        
+        if (!desde || !hasta) { 
+            status.innerHTML = '<span class="material-symbols-outlined text-red-400">error</span> <span class="text-red-400">Selecciona ambas fechas</span>'; 
+            return; 
+        }
+        
+        const desdeDate = new Date(desde);
+        const hastaDate = new Date(hasta);
+        if (desdeDate > hastaDate) {
+            status.innerHTML = '<span class="material-symbols-outlined text-red-400">error</span> <span class="text-red-400">La fecha "Desde" debe ser anterior a "Hasta"</span>';
+            return;
+        }
+
+        // Convertir a dd/MM/yyyy
+        const ddmm = (ymd) => {
+            const [y,m,d] = ymd.split('-');
+            return `${d}/${m}/${y}`;
+        };
+        const startStr = ddmm(desde);
+        const endStr = ddmm(hasta);
+        
+        status.innerHTML = '';
+        progress.classList.remove('hidden');
+        
+        google.script.run
+            .withSuccessHandler(function(csv){
+                progress.classList.add('hidden');
+                status.innerHTML = '<span class="material-symbols-outlined text-green-400">check_circle</span> <span class="text-green-400">✓ Archivo listo para descargar</span>';
+                downloadCsv(csv, `Marcacion_${desde}_a_${hasta}.csv`);
+                setTimeout(() => { 
+                    status.innerHTML = '<span class="text-slate-500">Listo para descargar</span>';
+                }, 3000);
+            })
+            .withFailureHandler(function(err){ 
+                progress.classList.add('hidden');
+                status.innerHTML = '<span class="material-symbols-outlined text-red-400">error</span> <span class="text-red-400">Error: ' + (err && err.message ? err.message : err) + '</span>';
+            })
+            .getMarcacionCSV(startStr, endStr);
+    });
+
+    function downloadCsv(csvContent, filename){
+        // Agregar BOM UTF-8 para preservar caracteres especiales
+        const BOM = '\uFEFF';
+        const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+</script>
+</body></html>
