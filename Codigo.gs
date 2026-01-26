@@ -1,6 +1,29 @@
 /**
- * BEPRESENT-SUDO - BACKEND
- * Sistema de gestión de frases y reportería de marcaciones
+ * BEPRESENT-SUDO - BACKEND v2.0.1
+ * Sistema de gestión de frases y reportería de marcaciones para Google Apps Script
+ * 
+ * ARQUITECTURA:
+ * - Funciones públicas: Expuestas al frontend vía google.script.run
+ * - Funciones privadas: Terminan en _ (ej: getSheetByName_)
+ * - Documentación JSDoc en todas las funciones
+ * 
+ * HOJAS DE GOOGLE SHEETS:
+ * - Sudo: Autenticación (User, Password)
+ * - Frase: Frases motivacionales (Condicion, Frase)
+ * - Marcacion: Registros de asistencia (8 columnas A-H)
+ * - Usuarios: Datos de empleados (Codigo, Nombre, Estado, Ubicacion, Correo)
+ * 
+ * HISTORIAL DE CAMBIOS:
+ * 2026-01-26: Mejoras en getMarcacionCSV
+ *   - Formateo automático de códigos a 4 dígitos (44 → 0044)
+ *   - Regla "Oficina Central": Columnas D y G vacías para horario flexible
+ *   - Documentación JSDoc expandida con reglas de negocio
+ * 2026-01-15: Versión inicial
+ *   - CRUD completo de frases
+ *   - Sistema de autenticación
+ *   - Exportación CSV con filtro de fechas
+ *   - CRUD de usuarios
+ * 
  * Documentación completa: README.md
  */
 
@@ -206,6 +229,16 @@ function deleteFraseByRow(rowNumber) {
 /**
  * Genera CSV de marcaciones filtrado por rango de fechas
  * 
+ * REGLAS DE PROCESAMIENTO (Enero 2026):
+ * 1. Formateo de Códigos: Todos los códigos de empleado (columna A) se formatean 
+ *    a 4 dígitos con ceros a la izquierda usando padStart(4, '0')
+ *    Ejemplos: 44 → 0044, 123 → 0123, 5 → 0005
+ * 
+ * 2. Regla "Oficina Central": Si el "Lugar de Marcaje" (columna C) es exactamente 
+ *    "Oficina Central", entonces las columnas D (Hora de Entrada) y G (Hora de Salida) 
+ *    se dejan VACÍAS en el CSV. Esto permite horario flexible para personal de oficina.
+ *    Las columnas E y F (almuerzo) NO se modifican.
+ * 
  * Estructura hoja Marcacion (A-H):
  *   A: Codigo, B: Nombre, C: Lugar de Marcaje, 
  *   D: Hora de Entrada (filtro), E: Hora Inicio Almuerzo,
@@ -215,7 +248,7 @@ function deleteFraseByRow(rowNumber) {
  * 
  * @param {string} startDateStr - Fecha inicio formato dd/MM/yyyy
  * @param {string} endDateStr - Fecha fin formato dd/MM/yyyy
- * @return {string} Contenido CSV con header y datos filtrados
+ * @return {string} Contenido CSV con header y datos filtrados/procesados
  * @throws {Error} Si fechas inválidas
  */
 function getMarcacionCSV(startDateStr, endDateStr) {
@@ -248,7 +281,25 @@ function getMarcacionCSV(startDateStr, endDateStr) {
 		}
 		if (!d) continue;
 		if (d.getTime() >= start.getTime() && d.getTime() <= end.getTime()) {
-			rows.push(row.slice(0, 8)); // A..H
+			var processedRow = row.slice(0, 8); // A..H
+			
+			// 1. Formatear código de empleado (columna A, índice 0) a 4 dígitos con ceros a la izquierda
+			var codigo = String(processedRow[0]).trim();
+			if (codigo && !isNaN(codigo)) {
+				// Convertir a número y luego a string con padding
+				var codigoNum = parseInt(codigo, 10);
+				processedRow[0] = String(codigoNum).padStart(4, '0');
+			}
+			
+			// 2. Si "Lugar de Marcaje" (columna C, índice 2) es "Oficina Central", 
+			//    vaciar columnas D y G (índices 3 y 6)
+			var lugarMarcaje = String(processedRow[2]).trim();
+			if (lugarMarcaje === 'Oficina Central') {
+				processedRow[3] = ''; // Columna D: Hora de Entrada
+				processedRow[6] = ''; // Columna G: Hora de Salida
+			}
+			
+			rows.push(processedRow);
 		}
 	}
 	return toCsv_(rows);

@@ -293,7 +293,28 @@ var ALLOWED_CONDICIONES = ['Inicio', 'Break', 'Fin'];
 - **Encoding**: UTF-8 con BOM (`\uFEFF`) para preservar ñ, á, é, í, ó, ú
 - **Formato**: Estándar CSV con escape de comillas
 - **Columnas**: A-H (todas las columnas de Marcacion)
-- **Nombre archivo**: `Marcacion_yyyy-MM-dd_a_yyyy-MM-dd.csv`
+- **Nombre archivo**: `Asistencias_yyyy-MM-dd_yyyy-MM-dd.csv`
+
+#### Reglas de Procesamiento (Enero 2026)
+
+**1. Formateo de Códigos de Empleado:**
+- Los códigos se formatean automáticamente a **4 dígitos** con ceros a la izquierda
+- Ejemplos:
+  - `44` → `0044`
+  - `123` → `0123`
+  - `5` → `0005`
+  - `1234` → `1234` (sin cambios)
+- **Implementación**: Usa `String.padStart(4, '0')` en columna A
+- **Objetivo**: Estandarizar formato de códigos para importación/exportación
+
+**2. Regla Especial "Oficina Central":**
+- Si **"Lugar de Marcaje" (columna C)** = `"Oficina Central"`
+- Entonces las siguientes columnas se dejan **vacías** en el CSV:
+  - **Columna D**: Hora de Entrada
+  - **Columna G**: Hora de Salida
+- Las columnas E (Hora Inicio Almuerzo) y F (Hora Retorno Almuerzo) **NO se modifican**
+- **Motivo**: Personal de Oficina Central tiene horario flexible sin control de entrada/salida
+- **Caso de uso**: Permite diferenciar personal de campo vs oficina en reportes
 
 ### 4. Prueba de Conexión
 - **Ubicación**: Vista de login
@@ -337,20 +358,166 @@ var ALLOWED_CONDICIONES = ['Inicio', 'Break', 'Fin'];
 
 ---
 
-## Mantenimiento
+## Mantenimiento y Buenas Prácticas
+
+### 🎯 Principios de Código Limpio
+
+**EVITAR CÓDIGO SPAGHETTI:**
+- Mantener funciones pequeñas y con un solo propósito
+- Nombrar variables y funciones de manera descriptiva
+- Separar lógica de negocio de presentación
+- Usar constantes para valores mágicos
+- Comentar el "por qué", no el "qué"
+
+**DOCUMENTACIÓN OBLIGATORIA:**
+- ✅ JSDoc completo en TODAS las funciones públicas
+- ✅ Comentarios de bloque explicando secciones del código
+- ✅ Actualizar README.md con cada cambio significativo
+- ✅ Registrar cambios en sección "Historial de Cambios"
+- ✅ Documentar reglas de negocio y decisiones de diseño
 
 ### Agregar Nueva Funcionalidad
 
 #### Frontend (index.html)
-1. **Nueva vista**: Agregar `<div id="nuevaView" class="hidden">` dentro de `#appView`
-2. **Nuevo tab**: Agregar botón en tab bar y handler en sección "Tabs"
-3. **Nueva función**: Documentar en sección `<script>` con comentario descriptivo
-4. **Actualizar README**: Sección "Funcionalidades"
+
+**PROCESO:**
+1. **Planificar**: Definir claramente qué hace la funcionalidad
+2. **Ubicar**: Determinar en qué sección del código va (UI/Auth/Frases/CSV)
+3. **Implementar**:
+   - Nueva vista: `<div id="nuevaView" class="hidden">` dentro de `#appView`
+   - Nuevo tab: Botón en segmented control + handler en `switchTab()`
+   - Nueva función: Con JSDoc completo y comentarios explicativos
+4. **Documentar**:
+   - Actualizar comentario de encabezado HTML con cambio
+   - Agregar a README sección "Funcionalidades"
+   - Registrar en "Historial de Cambios"
+
+**EJEMPLO DE DOCUMENTACIÓN:**
+```javascript
+/**
+ * Busca frases por texto parcial
+ * Implementa búsqueda case-insensitive en la columna "Frase"
+ * 
+ * REQUISITOS:
+ * - Mínimo 3 caracteres para iniciar búsqueda
+ * - Búsqueda en tiempo real con debounce de 300ms
+ * 
+ * @param {string} searchTerm - Texto a buscar
+ * @return {Array<Object>} Frases filtradas
+ */
+function searchFrases(searchTerm) {
+    // Validar longitud mínima
+    if (searchTerm.length < 3) {
+        return allFrases; // Devolver todas si muy corto
+    }
+    
+    // Filtrar case-insensitive
+    const term = searchTerm.toLowerCase();
+    return allFrases.filter(f => 
+        f.frase.toLowerCase().includes(term)
+    );
+}
+```
 
 #### Backend (Codigo.gs)
-1. **Nueva función pública**: Nombrar sin `_` al final, documentar en JSDoc
-2. **Nueva función privada**: Nombrar con `_` al final (ej: `miUtilidad_()`)
-3. **Actualizar README**: Tabla de funciones públicas/privadas
+
+**CONVENCIONES DE NOMBRES:**
+- Funciones públicas (expuestas al frontend): `nombreFuncion()` sin guión bajo
+- Funciones privadas (utilitarias internas): `nombreFuncion_()` con guión bajo al final
+- Constantes globales: `MAYUSCULAS_CON_GUION_BAJO`
+
+**PROCESO:**
+1. **Nueva función pública**:
+   ```javascript
+   /**
+    * Descripción clara de la función
+    * 
+    * REGLAS DE NEGOCIO:
+    * - Explicar cualquier lógica especial
+    * - Documentar validaciones
+    * 
+    * @param {tipo} nombre - Descripción
+    * @return {tipo} Descripción del retorno
+    * @throws {Error} Condiciones de error
+    */
+   function miFuncion(param1, param2) {
+       // Validación de entrada
+       if (!param1) {
+           throw new Error('param1 es requerido');
+       }
+       
+       // Lógica principal con comentarios
+       var resultado = procesarDatos_(param1, param2);
+       
+       return resultado;
+   }
+   ```
+
+2. **Nueva función privada**:
+   ```javascript
+   /**
+    * Función utilitaria interna
+    * @private
+    * @param {tipo} param - Descripción
+    * @return {tipo} Descripción
+    */
+   function procesarDatos_(param) {
+       // Implementación
+       return resultado;
+   }
+   ```
+
+3. **Documentar**:
+   - Actualizar encabezado de Codigo.gs con cambio
+   - Agregar a README tabla de funciones públicas/privadas
+   - Registrar en "Historial de Cambios"
+
+### Modificar Funcionalidad Existente
+
+**CHECKLIST ANTES DE MODIFICAR:**
+1. ✅ Leer documentación actual (JSDoc + comentarios)
+2. ✅ Entender reglas de negocio implementadas
+3. ✅ Verificar dónde más se usa la función (buscar referencias)
+4. ✅ Considerar impacto en frontend/backend
+
+**PROCESO:**
+1. Hacer cambio en el código
+2. **Actualizar JSDoc** si cambia firma o comportamiento
+3. **Actualizar comentarios** si cambia lógica interna
+4. **Actualizar README** si cambia funcionalidad visible
+5. **Registrar en Historial de Cambios**
+6. Probar exhaustivamente
+
+**EJEMPLO:**
+```javascript
+// ANTES (sin documentar cambio)
+function getMarcacionCSV(start, end) {
+    rows.push(row.slice(0, 8));
+}
+
+// DESPUÉS (correctamente documentado)
+/**
+ * ... (JSDoc existente)
+ * 
+ * REGLAS DE PROCESAMIENTO (Enero 2026):  ← NUEVO
+ * 1. Formateo de códigos a 4 dígitos
+ * 2. Regla "Oficina Central" para columnas D y G
+ * ...
+ */
+function getMarcacionCSV(start, end) {
+    // 1. Formatear código de empleado  ← COMENTARIO EXPLICATIVO
+    var codigo = String(processedRow[0]).trim();
+    if (codigo && !isNaN(codigo)) {
+        processedRow[0] = String(parseInt(codigo, 10)).padStart(4, '0');
+    }
+    
+    // 2. Aplicar regla "Oficina Central"  ← COMENTARIO EXPLICATIVO
+    if (lugarMarcaje === 'Oficina Central') {
+        processedRow[3] = ''; // D: Hora de Entrada
+        processedRow[6] = ''; // G: Hora de Salida
+    }
+}
+```
 
 ### Modificar Spreadsheet
 1. Actualizar constantes en `Codigo.gs` si cambia ID
@@ -411,15 +578,30 @@ google.script.run.funcionBackend(param1);
 
 ## Historial de Cambios
 
+### 2026-01-26 - Correcciones y Mejoras de Reportería
+- 🐛 **Fix crítico**: Corregido error `getMarcacionExcel is not a function`
+  - Cambiado de `getMarcacionExcel` a `getMarcacionCSV` (función real del backend)
+  - Eliminada lógica innecesaria de decodificación base64 de Excel
+  - Simplificado flujo de descarga CSV
+- ✨ **Formateo de códigos**: Códigos de empleado se formatean a 4 dígitos automáticamente
+  - Implementado `padStart(4, '0')` en columna A
+  - Ejemplos: 44 → 0044, 123 → 0123
+- ✨ **Regla "Oficina Central"**: Columnas D y G vacías para personal de oficina
+  - Si "Lugar de Marcaje" = "Oficina Central" → D (Entrada) y G (Salida) = vacío
+  - Permite diferenciar horarios flexibles de oficina
+- ✅ **UTF-8 BOM mejorado**: Caracteres especiales (ñ, tildes) ahora se visualizan correctamente
+  - Agregado BOM (`\uFEFF`) al inicio del archivo CSV en frontend
+  - Soluciona problema de visualización en Excel
+- 📝 **Documentación actualizada**: README y JSDoc completos con reglas de negocio
+
 ### 2026-01-15 - Versión Inicial
 - ✅ Sistema de login contra hoja Sudo
 - ✅ CRUD de frases (Inicio/Break/Fin)
 - ✅ Exportación CSV con filtro de fechas
 - ✅ UI responsive con Tailwind CSS
 - ✅ Test de conexión al Spreadsheet
-- ✅ BOM UTF-8 para caracteres especiales en CSV
 - ✅ Scroll vertical habilitado para contenido extenso
-- ✅ Contenedor expandible post-login (max-w-md → max-w-7xl)
+- ✅ Contenedor expandible post-login (max-w-md → max-w-3xl)
 
 ---
 
