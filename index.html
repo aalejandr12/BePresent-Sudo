@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html class="dark" lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>BePresent-Sudo</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet" />
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#137fec",
+                        "background-dark": "#0f172a",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope"]
+                    },
+                    borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "1rem", "2xl": "1.5rem", "full": "9999px" },
+                },
+            },
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer base {
+            body { font-family: 'Manrope', sans-serif; }
+        }
+        @layer components {
+            .input-field {
+                @apply w-full bg-slate-800/40 border border-slate-700/50 rounded-xl px-4 py-3.5 text-white placeholder-slate-500 transition-all duration-300 outline-none focus:border-primary focus:ring-4 focus:ring-primary/10;
+            }
+            .glass-card {
+                @apply bg-slate-900/40 backdrop-blur-xl border border-white/10 shadow-2xl;
+            }
+            .btn-primary-glow {
+                @apply w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl transition-all duration-300 shadow-[0_0_20px_rgba(19,127,236,0.3)] hover:shadow-[0_0_30px_rgba(19,127,236,0.5)] transform hover:-translate-y-0.5 active:translate-y-0;
+            }
+            /* Estilo para la pestaña activa */
+            .nav-tab.active {
+                @apply bg-slate-700 text-white shadow-lg border-white/10;
+            }
+            .nav-tab {
+                @apply flex-1 py-2.5 text-sm font-bold text-slate-400 rounded-lg transition-all duration-300 flex items-center justify-center gap-2 hover:text-white border border-transparent;
+            }
+            /* Estilos mejorados para el select/dropdown */
+            select.input-field {
+                @apply cursor-pointer hover:bg-slate-800/60 hover:border-slate-600;
+            }
+            select.input-field:focus {
+                @apply bg-slate-800/70 shadow-[0_0_0_4px_rgba(19,127,236,0.1),0_8px_16px_rgba(0,0,0,0.3)] scale-[1.01];
+            }
+            select.input-field option {
+                @apply bg-slate-800 text-white py-3 px-4;
+            }
+        }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24; }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+        .skeleton {
+            animation: shimmer 2s infinite linear;
+            background: linear-gradient(to right, #1e293b 4%, #334155 25%, #1e293b 36%);
+            background-size: 1000px 100%;
+        }
+        .loader-spin {
+            border: 2px solid rgba(255,255,255,0.1);
+            border-left-color: #ffffff;
+            border-radius: 50%;
+            width: 20px; height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Imagen decorativa en esquina inferior derecha */
+        .corner-logo {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            width: 180px;
+            height: auto;
+            opacity: 0.7;
+            transition: opacity 0.3s;
+            z-index: 50;
+            pointer-events: none;
+        }
+        .corner-logo:hover {
+            opacity: 1;
+        }
+        
+        /* Responsive para pantallas con altura reducida (zoom, DevTools, etc.) */
+        @media (max-height: 740px) {
+            /* Reducir márgenes verticales para recuperar espacio */
+            #mainContainer {
+                margin-top: 1rem !important;
+                margin-bottom: 1rem !important;
+            }
+            
+            /* Permitir que appView crezca sin forzar altura mínima */
+            #appView {
+                min-height: auto !important;
+                max-height: calc(100vh - 2rem);
+            }
+            
+            /* Reducir padding del header en pantallas bajas */
+            #brandHeader {
+                margin-bottom: 1rem !important;
+            }
+            
+            /* Hacer la imagen más pequeña en pantallas bajas */
+            .corner-logo {
+                width: 120px;
+                bottom: 0.5rem;
+                right: 0.5rem;
+            }
+        }
+        
+        /* Scroll interno en el contenedor de vistas */
+        #appView .flex-1.relative {
+            overflow: auto;
+            padding-right: 4px;
+        }
+        
+        /* En móvil, hacer la imagen aún más pequeña */
+        @media (max-width: 640px) {
+            .corner-logo {
+                width: 100px;
+                opacity: 0.5;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-background-dark text-slate-200 min-h-screen p-4 md:p-6 relative overflow-y-auto">
+
+    <!-- Background decorativo con efecto glassmorphism -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute -top-[20%] -left-[10%] w-[60%] h-[60%] bg-primary/10 rounded-full blur-[120px]"></div>
+        <div class="absolute -bottom-[20%] -right-[10%] w-[60%] h-[60%] bg-blue-900/10 rounded-full blur-[120px]"></div>
+    </div>
+
+    <!-- Contenedor principal con transición responsiva -->
+    <div id="mainContainer"
+        class="w-full max-w-md relative z-10 mx-auto my-6 md:my-10 transition-all duration-500 ease-in-out">
+
+        <!-- Branding Header - Se adapta según el estado de login -->
+        <div class="flex flex-col items-center mb-8 transition-all duration-500" id="brandHeader">
+            <div
+                class="size-14 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center mb-3">
+                <span class="material-symbols-outlined text-3xl text-primary">schedule</span>
+            </div>
+            <h2 class="text-[10px] font-bold uppercase tracking-[0.3em] text-primary/80">BePresent-Sudo</h2>
+        </div>
+
+        <!-- VISTA DE LOGIN -->
+        <div id="loginView" class="glass-card rounded-[2rem] p-8 md:p-10">
+            <div class="text-center mb-8">
+                <h1 class="text-2xl font-extrabold text-white mb-2">Bienvenido</h1>
+                <p class="text-slate-400 text-xs">Ingresa tus credenciales para continuar</p>
+            </div>
+            <form id="loginForm" class="space-y-5">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2 ml-1"
+                        for="email">Correo electrónico</label>
+                    <div class="relative">
+                        <span
+                            class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-lg">mail</span>
+                        <input class="input-field pl-11 text-sm" id="email" placeholder="@aeropost.com" type="email" />
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2 ml-1"
+                        for="password">Contraseña</label>
+                    <div class="relative">
+                        <span
+                            class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-lg">lock</span>
+                        <input class="input-field pl-11 text-sm" id="password" placeholder="••••••••" type="password" />
+                    </div>
+                </div>
+                <button class="btn-primary-glow group flex items-center justify-center gap-2 mt-2" type="submit">
+                    Iniciar Sesión
+                    <span
+                        class="material-symbols-outlined text-lg transition-transform group-hover:translate-x-1">arrow_forward</span>
+                </button>
+            </form>
+            <div class="mt-8 pt-8 border-t border-white/5 text-center">
+                <p class="text-slate-500 text-sm font-medium">
+                    Si tienes problemas para iniciar sesión contacta a <a
+                        class="text-white hover:text-primary transition-colors font-bold"
+                        href="mailto:caramirez@aeropost.com">caramirez@aeropost.com</a>
+                </p>
+            </div>
+        </div>
+
+        <!-- VISTA DE APP (Panel Principal) -->
+        <div id="appView" class="hidden glass-card rounded-[2rem] p-5 md:p-8 min-h-[600px] flex flex-col">
+
+            <!-- Header del Panel con info de usuario y logout -->
+            <div class="flex items-center justify-between mb-6 pb-6 border-b border-white/5">
+                <div>
+                    <h2 class="text-lg font-bold text-white">Panel de Control</h2>
+                    <p class="text-xs text-slate-400" id="userEmailDisplay">Usuario</p>
+                </div>
+                <button id="logoutBtn"
+                    class="size-10 rounded-xl bg-slate-800 hover:bg-red-900/30 hover:text-red-400 text-slate-400 transition-all flex items-center justify-center border border-white/5"
+                    title="Cerrar Sesión">
+                    <span class="material-symbols-outlined text-xl">logout</span>
+                </button>
+            </div>
+
+            <!-- Navegación Segmentada (Segmented Control tipo iOS) -->
+            <div class="bg-slate-950/50 p-1.5 rounded-xl flex mb-8 border border-white/5">
+                <button id="navFrases" class="nav-tab active" onclick="switchTab('frases')">
+                    <span class="material-symbols-outlined text-lg">format_quote</span> Frases
+                </button>
+                <button id="navUsuarios" class="nav-tab" onclick="switchTab('usuarios')">
+                    <span class="material-symbols-outlined text-lg">group</span> Usuarios
+                </button>
+                <button id="navReporte" class="nav-tab" onclick="switchTab('reporte')">
+                    <span class="material-symbols-outlined text-lg">table_chart</span> Reportes
+                </button>
+            </div>
+
+            <!-- Contenedor de Vistas (Frases y Reportes) -->
+            <div class="flex-1 relative">
+
+                <!-- VISTA: Gestión de Frases -->
+                <div id="frasesView" class="animate-fade-in space-y-6">
+                    <!-- Formulario de Agregar Frase -->
+                    <div class="bg-slate-800/20 rounded-2xl p-4 border border-white/5">
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                            <div class="md:col-span-4">
+                                <label
+                                    class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Condición</label>
+                                <div class="relative">
+                                    <select id="condicionSelect" class="input-field appearance-none cursor-pointer">
+                                        <option value="Inicio">Inicio</option>
+                                        <option value="Break">Break</option>
+                                        <option value="BackBreak">Back Break</option>
+                                        <option value="Fin">Fin</option>
+                                    </select>
+                                    <span
+                                        class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">expand_more</span>
+                                </div>
+                            </div>
+                            <div class="md:col-span-8">
+                                <label
+                                    class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Nueva
+                                    Frase</label>
+                                <div class="flex gap-2">
+                                    <input id="fraseInput" class="input-field" placeholder="Escribe aquí..." />
+                                    <button id="addFraseBtn"
+                                        class="bg-primary hover:bg-primary/90 text-white rounded-xl px-4 flex items-center justify-center transition-colors shadow-lg shadow-primary/20">
+                                        <span class="material-symbols-outlined">add</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="fraseStatus" class="mt-2 text-xs h-4 flex items-center justify-end"></div>
+                    </div>
+
+                    <!-- Lista de Frases Guardadas -->
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-bold text-slate-300">Biblioteca</h3>
+                            <button onclick="loadFrases()"
+                                class="text-primary text-xs hover:underline flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm">refresh</span> Actualizar
+                            </button>
+                        </div>
+                        <div id="frasesList" class="space-y-3"></div>
+                        <div id="frasesEmpty" class="hidden text-center py-10">
+                            <span class="material-symbols-outlined text-4xl text-slate-700 mb-2">inbox</span>
+                            <p class="text-slate-500 text-sm">Sin frases guardadas</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VISTA: Gestión de Usuarios -->
+                <div id="usuariosView" class="hidden animate-fade-in space-y-6">
+                    <!-- Header con botón de agregar -->
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-300">Gestión de Usuarios</h3>
+                        <button id="addUserBtn"
+                            class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-lg shadow-primary/20">
+                            <span class="material-symbols-outlined text-sm">person_add</span> Agregar Usuario
+                        </button>
+                    </div>
+
+                    <!-- Lista de Usuarios -->
+                    <div id="usuariosList" class="space-y-3"></div>
+                    <div id="usuariosEmpty" class="hidden text-center py-10">
+                        <span class="material-symbols-outlined text-4xl text-slate-700 mb-2">group_off</span>
+                        <p class="text-slate-500 text-sm">No hay usuarios registrados</p>
+                    </div>
+                </div>
+
+                <!-- VISTA: Reportes CSV -->
+                <div id="reporteView" class="hidden animate-fade-in h-full flex flex-col justify-center">
+                    <div class="text-center mb-8">
+                        <div
+                            class="inline-flex size-20 bg-primary/10 rounded-full items-center justify-center mb-4 text-primary">
+                            <span class="material-symbols-outlined text-4xl">download_for_offline</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">Descargar Asistencias</h3>
+                        <p class="text-slate-400 text-sm max-w-xs mx-auto">Selecciona el rango de fechas para generar el
+                            archivo CSV.</p>
+                    </div>
+
+                    <!-- Formulario de Rango de Fechas -->
+                    <div class="bg-slate-800/30 rounded-2xl p-6 border border-white/5 max-w-sm mx-auto w-full">
+                        <div class="space-y-4 mb-6">
+                            <div>
+                                <label
+                                    class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Desde</label>
+                                <input id="desdeInput" type="date" class="input-field text-sm" />
+                            </div>
+                            <div>
+                                <label
+                                    class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Hasta</label>
+                                <input id="hastaInput" type="date" class="input-field text-sm" />
+                            </div>
+                        </div>
+
+                        <button id="descargarCsvBtn"
+                            class="btn-primary-glow flex items-center justify-center gap-2 py-3 text-sm">
+                            <span class="material-symbols-outlined text-lg">download</span> Generar Reporte CSV
+                        </button>
+
+                        <!-- Indicador de Progreso -->
+                        <div id="csvProgress" class="hidden mt-4 pt-4 border-t border-white/5">
+                            <div class="flex items-center justify-between text-xs text-slate-300 mb-2">
+                                <span>Procesando...</span>
+                                <span
+                                    class="animate-spin material-symbols-outlined text-xs text-primary">progress_activity</span>
+                            </div>
+                            <div class="w-full bg-slate-700 rounded-full h-1 overflow-hidden">
+                                <div class="h-full bg-primary w-2/3 animate-[shimmer_1s_infinite]"></div>
+                            </div>
+                        </div>
+                        <div id="csvStatus" class="mt-3 text-center text-xs h-4"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-8 text-center text-slate-600/50">
+            <p class="text-[10px] font-medium tracking-widest uppercase">© 2026 BePresent-Sudo v2.0</p>
+        </div>
+    </div>
+
+    <!-- Modales (fuera de #mainContainer para evitar problemas con transform) -->
+
+    <!-- MODAL: Editar Usuario -->
+    <div id="editUserModal"
+        class="hidden fixed top-0 left-0 w-screen h-screen z-[9999] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-950/90 backdrop-blur-sm transition-opacity" onclick="closeEditModal()">
+        </div>
+
+        <div class="relative glass-card w-full max-w-md rounded-3xl shadow-[0_0_50px_rgba(0,0,0,0.5)] transform transition-all overflow-hidden border border-white/10 animate-fade-in"
+            onclick="event.stopPropagation()">
+
+            <div
+                class="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-primary/20 to-transparent pointer-events-none">
+            </div>
+
+            <button onclick="closeEditModal()"
+                class="absolute top-4 right-4 p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-full transition-all z-10">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+
+            <form id="editUserForm" class="relative z-0">
+                <input type="hidden" id="editRowNumber" />
+
+                <div class="flex flex-col items-center pt-8 pb-6 px-6">
+                    <div class="relative group">
+                        <div
+                            class="size-20 rounded-full bg-slate-800 border-2 border-primary/30 flex items-center justify-center shadow-xl mb-3 group-hover:border-primary transition-colors">
+                            <span
+                                class="material-symbols-outlined text-4xl text-slate-300 group-hover:text-primary transition-colors">person</span>
+                        </div>
+                        <div
+                            class="absolute bottom-3 right-0 bg-primary text-white p-1 rounded-full border border-slate-900 shadow-sm cursor-pointer hover:scale-110 transition-transform">
+                            <span class="material-symbols-outlined text-[10px] block">edit</span>
+                        </div>
+                    </div>
+                    <h3 class="text-xl font-bold text-white tracking-tight">Editar Perfil</h3>
+                    <p class="text-slate-400 text-xs">Actualiza la información del colaborador</p>
+                </div>
+
+                <div class="px-8 pb-4 space-y-5">
+
+                    <div>
+                        <label
+                            class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Código
+                            de Empleado</label>
+                        <div class="relative group">
+                            <span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors text-lg">badge</span>
+                            <input id="editCodigo" type="text"
+                                class="input-field pl-10 bg-slate-950/30 focus:bg-slate-900/50 border-slate-700"
+                                placeholder="Ej: EMP-001" required />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label
+                            class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Nombre
+                            Completo</label>
+                        <div class="relative group">
+                            <span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors text-lg">id_card</span>
+                            <input id="editNombre" type="text"
+                                class="input-field pl-10 bg-slate-950/30 focus:bg-slate-900/50 border-slate-700"
+                                placeholder="Nombre Apellido" required />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label
+                            class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Correo
+                            Electrónico</label>
+                        <div class="relative group">
+                            <span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors text-lg">alternate_email</span>
+                            <input id="editCorreo" type="email"
+                                class="input-field pl-10 bg-slate-950/30 focus:bg-slate-900/50 border-slate-700"
+                                placeholder="usuario@aeropost.com" required />
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-slate-950/30 p-3 rounded-xl border border-white/5">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-slate-400">verified_user</span>
+                            <span class="text-sm text-slate-300 font-medium">Estado Activo</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="editEstadoToggle" class="sr-only peer" checked disabled>
+                            <div
+                                class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary opacity-50 cursor-not-allowed">
+                            </div>
+                        </label>
+                    </div>
+                    <p class="text-[10px] text-slate-500 text-center -mt-2">* El estado solo puede modificarse desde
+                        Google Sheets</p>
+                </div>
+
+                <div class="p-6 pt-2 flex gap-3">
+                    <button type="button" onclick="closeEditModal()"
+                        class="flex-1 px-4 py-3 rounded-xl border border-slate-600 text-slate-300 font-bold hover:bg-slate-800 hover:text-white transition-all text-sm">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="flex-[2] btn-primary-glow text-sm py-3 rounded-xl flex items-center justify-center gap-2 group">
+                        <span
+                            class="material-symbols-outlined group-hover:-translate-y-0.5 transition-transform">save</span>
+                        Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Agregar Usuario -->
+    <div id="addUserModal"
+        class="hidden fixed top-0 left-0 w-screen h-screen z-[9999] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-950/90 backdrop-blur-sm transition-opacity" onclick="closeAddModal()">
+        </div>
+
+        <div class="relative glass-card w-full max-w-md rounded-3xl shadow-[0_0_50px_rgba(0,0,0,0.5)] transform transition-all overflow-hidden border border-white/10 animate-fade-in"
+            onclick="event.stopPropagation()">
+
+            <div
+                class="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-emerald-500/20 to-transparent pointer-events-none">
+            </div>
+
+            <button onclick="closeAddModal()"
+                class="absolute top-4 right-4 p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-full transition-all z-10">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+
+            <form id="addUserForm" class="relative z-0">
+                <div class="flex flex-col items-center pt-8 pb-6 px-6">
+                    <div class="relative group">
+                        <div
+                            class="size-20 rounded-full bg-slate-800 border-2 border-emerald-500/30 flex items-center justify-center shadow-xl mb-3 group-hover:border-emerald-500 transition-colors">
+                            <span
+                                class="material-symbols-outlined text-4xl text-slate-300 group-hover:text-emerald-400 transition-colors">person_add</span>
+                        </div>
+                        <div
+                            class="absolute bottom-3 right-0 bg-emerald-500 text-white p-1 rounded-full border border-slate-900 shadow-sm">
+                            <span class="material-symbols-outlined text-[10px] block">add</span>
+                        </div>
+                    </div>
+                    <h3 class="text-xl font-bold text-white tracking-tight">Nuevo Colaborador</h3>
+                    <p class="text-slate-400 text-xs">Registra un nuevo usuario en el sistema</p>
+                </div>
+
+                <div class="px-8 pb-4 space-y-5">
+
+                    <div>
+                        <label
+                            class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Código
+                            de Empleado</label>
+                        <div class="relative group">
+                            <span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-emerald-400 transition-colors text-lg">badge</span>
+                            <input id="addCodigo" type="text"
+                                class="input-field pl-10 bg-slate-950/30 focus:bg-slate-900/50 border-slate-700 focus:border-emerald-500"
+                                placeholder="Ej: EMP-001" required />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label
+                            class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Nombre
+                            Completo</label>
+                        <div class="relative group">
+                            <span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-emerald-400 transition-colors text-lg">id_card</span>
+                            <input id="addNombre" type="text"
+                                class="input-field pl-10 bg-slate-950/30 focus:bg-slate-900/50 border-slate-700 focus:border-emerald-500"
+                                placeholder="Nombre Apellido" required />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label
+                            class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Correo
+                            Electrónico</label>
+                        <div class="relative group">
+                            <span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-emerald-400 transition-colors text-lg">alternate_email</span>
+                            <input id="addCorreo" type="email"
+                                class="input-field pl-10 bg-slate-950/30 focus:bg-slate-900/50 border-slate-700 focus:border-emerald-500"
+                                placeholder="usuario@aeropost.com" required />
+                        </div>
+                    </div>
+
+                    <div
+                        class="flex items-center justify-between bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-emerald-400">info</span>
+                            <span class="text-xs text-slate-300">El usuario se creará como <strong
+                                    class="text-emerald-400">Activo</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 pt-2 flex gap-3">
+                    <button type="button" onclick="closeAddModal()"
+                        class="flex-1 px-4 py-3 rounded-xl border border-slate-600 text-slate-300 font-bold hover:bg-slate-800 hover:text-white transition-all text-sm">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="flex-[2] bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_30px_rgba(16,185,129,0.5)] text-sm flex items-center justify-center gap-2 group">
+                        <span
+                            class="material-symbols-outlined group-hover:-translate-y-0.5 transition-transform">person_add</span>
+                        Crear Usuario
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =============================================================================
+         * BEEPRESENT-SUDO v2.0 - CLIENT-SIDE LOGIC
+         * =============================================================================
+         * Sistema de gestión de frases y reportería con interfaz moderna
+         * Arquitectura: SPA (Single Page Application)
+         * Framework CSS: Tailwind CSS v3
+         * 
+         * SECCIONES:
+         * 1. UI Management - Gestión de vistas y transiciones
+         * 2. Authentication - Login/Logout con persistencia
+         * 3. Frases Logic - CRUD de frases con skeleton loading
+         * 4. CSV Logic - Generación y descarga de reportes
+         * =============================================================================
+         */
+
+        // =============================================================================
+        // 1. UI MANAGEMENT - Gestión de interfaz y navegación
+        // =============================================================================
+
+        /**
+         * Cambia entre las pestañas de Frases, Usuarios y Reportes
+         * Implementa el patrón Segmented Control para navegación tipo app nativa
+         * @param {string} tab - 'frases', 'usuarios' o 'reporte'
+         */
+        function switchTab(tab) {
+            const phrasesView = document.getElementById('frasesView');
+            const usersView = document.getElementById('usuariosView');
+            const reportView = document.getElementById('reporteView');
+            const navFrases = document.getElementById('navFrases');
+            const navUsuarios = document.getElementById('navUsuarios');
+            const navReporte = document.getElementById('navReporte');
+
+            // Ocultar todas las vistas
+            phrasesView.classList.add('hidden');
+            usersView.classList.add('hidden');
+            reportView.classList.add('hidden');
+
+            // Remover active de todos los tabs
+            navFrases.classList.remove('active');
+            navUsuarios.classList.remove('active');
+            navReporte.classList.remove('active');
+
+            // Mostrar vista seleccionada
+            if (tab === 'frases') {
+                phrasesView.classList.remove('hidden');
+                navFrases.classList.add('active');
+            } else if (tab === 'usuarios') {
+                usersView.classList.remove('hidden');
+                navUsuarios.classList.add('active');
+                loadUsuarios();
+            } else {
+                reportView.classList.remove('hidden');
+                navReporte.classList.add('active');
+            }
+        }
+
+        /**
+         * Alterna entre modo Login y modo App
+         * Maneja transiciones suaves y ajusta el tamaño del contenedor
+         * @param {boolean} isLoggedIn - true para mostrar app, false para login
+         */
+        function toggleAppMode(isLoggedIn) {
+            const loginView = document.getElementById('loginView');
+            const appView = document.getElementById('appView');
+            const container = document.getElementById('mainContainer');
+            const brandHeader = document.getElementById('brandHeader');
+
+            if (isLoggedIn) {
+                loginView.classList.add('hidden');
+                appView.classList.remove('hidden');
+                appView.classList.add('animate-fade-in');
+
+                // Expandir contenedor para modo App (más ancho)
+                container.classList.remove('max-w-md');
+                container.classList.add('max-w-3xl');
+
+                // Reducir prominencia del branding en modo App
+                brandHeader.classList.add('opacity-50', 'scale-90');
+
+                loadFrases();
+            } else {
+                appView.classList.add('hidden');
+                loginView.classList.remove('hidden');
+                loginView.classList.add('animate-fade-in');
+
+                // Reducir contenedor para modo Login
+                container.classList.remove('max-w-3xl');
+                container.classList.add('max-w-md');
+
+                // Restaurar prominencia del branding
+                brandHeader.classList.remove('opacity-50', 'scale-90');
+            }
+        }
+
+        // =============================================================================
+        // 2. AUTHENTICATION - Sistema de autenticación con persistencia
+        // =============================================================================
+
+        /**
+         * Verifica sesión guardada al cargar la página
+         * Usa localStorage para mantener sesión entre recargas
+         */
+        window.addEventListener('DOMContentLoaded', function () {
+            const savedSession = localStorage.getItem('bepresent_session');
+            if (savedSession) {
+                try {
+                    const sessionData = JSON.parse(savedSession);
+                    document.getElementById('userEmailDisplay').textContent = sessionData.email || 'Admin';
+                    toggleAppMode(true);
+                } catch (e) {
+                    localStorage.removeItem('bepresent_session');
+                }
+            }
+        });
+
+        /**
+         * Maneja el envío del formulario de login
+         * Muestra spinner durante la autenticación
+         */
+        document.getElementById('loginForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const btn = e.submitter || e.target.querySelector('button[type="submit"]');
+            const originalText = btn.innerHTML;
+
+            // Mostrar estado de carga
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<div class="loader-spin"></div>`;
+                btn.classList.add('opacity-80', 'cursor-not-allowed');
+            }
+
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    // Restaurar botón
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalText;
+                        btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                    }
+
+                    if (res && res.success) {
+                        // Guardar sesión en localStorage
+                        const sessionData = {
+                            email: res.user && res.user.email ? res.user.email : email,
+                            timestamp: new Date().getTime()
+                        };
+                        localStorage.setItem('bepresent_session', JSON.stringify(sessionData));
+                        document.getElementById('userEmailDisplay').textContent = sessionData.email;
+                        toggleAppMode(true);
+                    } else {
+                        alert(res && res.message ? res.message : 'Error de autenticación');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalText;
+                        btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                    }
+                    alert('Error: ' + err);
+                })
+                .login(email, password);
+        });
+
+        /**
+         * Cierra sesión y limpia localStorage
+         */
+        document.getElementById('logoutBtn').addEventListener('click', function () {
+            localStorage.removeItem('bepresent_session');
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+            toggleAppMode(false);
+        });
+
+        // =============================================================================
+        // 3. FRASES LOGIC - Gestión de frases con skeleton loading
+        // =============================================================================
+
+        /**
+         * Renderiza skeleton screens mientras cargan las frases
+         * Mejora la percepción de velocidad y evita pantallas vacías
+         */
+        function renderSkeleton() {
+            const cont = document.getElementById('frasesList');
+            cont.innerHTML = '';
+            document.getElementById('frasesEmpty').classList.add('hidden');
+
+            // Crear 3 tarjetas skeleton con animación escalonada
+            for (let i = 0; i < 3; i++) {
+                cont.innerHTML += `
+                    <div class="bg-slate-800/30 border border-white/5 rounded-xl p-4 animate-fade-in" style="animation-delay: ${i * 100}ms">
+                        <div class="flex gap-3 items-center mb-3">
+                            <div class="size-8 rounded-full skeleton"></div>
+                            <div class="h-4 w-24 skeleton rounded"></div>
+                        </div>
+                        <div class="h-8 w-full skeleton rounded-lg"></div>
+                    </div>`;
+            }
+        }
+
+        /**
+         * Renderiza la lista de frases recibida del servidor
+         * Agrupa por condición (Inicio/Break/BackBreak/Fin) con iconos y colores distintos
+         * @param {Array} list - Array de objetos {rowNumber, condicion, frase}
+         */
+        function renderFrases(list) {
+            const cont = document.getElementById('frasesList');
+            const empty = document.getElementById('frasesEmpty');
+            cont.innerHTML = '';
+
+            const hasAny = list && list.length > 0;
+            if (!hasAny) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            // Configuración de estilos por condición
+            const config = {
+                'Inicio': { color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', icon: 'wb_sunny' },
+                'Break': { color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20', icon: 'coffee' },
+                'BackBreak': { color: 'text-purple-400', bg: 'bg-purple-500/10', border: 'border-purple-500/20', icon: 'schedule' },
+                'Fin': { color: 'text-rose-400', bg: 'bg-rose-500/10', border: 'border-rose-500/20', icon: 'bedtime' }
+            };
+
+            list.forEach((item, index) => {
+                const style = config[item.condicion] || config['Inicio'];
+
+                const card = document.createElement('div');
+                card.className = `group bg-slate-800/30 hover:bg-slate-800/50 border border-white/5 hover:border-white/10 rounded-xl p-4 transition-all duration-300 animate-fade-in`;
+                card.style.animationDelay = `${index * 50}ms`;
+
+                card.innerHTML = `
+                    <div class="flex items-start gap-4">
+                        <div class="shrink-0 size-10 rounded-full ${style.bg} ${style.border} border flex items-center justify-center ${style.color}">
+                            <span class="material-symbols-outlined text-lg">${style.icon}</span>
+                        </div>
+                        <div class="flex-1 min-w-0 pt-1">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-[10px] font-bold uppercase tracking-wider ${style.color}">${item.condicion}</span>
+                                <button onclick="deleteFrase(${item.rowNumber})" class="opacity-0 group-hover:opacity-100 p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-900/20 rounded-lg transition-all" title="Eliminar">
+                                    <span class="material-symbols-outlined text-base">delete</span>
+                                </button>
+                            </div>
+                            <p class="text-slate-300 text-sm leading-relaxed">${item.frase}</p>
+                        </div>
+                    </div>
+                `;
+                cont.appendChild(card);
+            });
+        }
+
+        /**
+         * Carga las frases desde el servidor
+         * Muestra skeleton mientras espera la respuesta
+         */
+        function loadFrases() {
+            renderSkeleton();
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    renderFrases(res || []);
+                })
+                .withFailureHandler(function (err) {
+                    document.getElementById('frasesList').innerHTML = `<div class="text-red-400 text-sm p-4 border border-red-500/20 bg-red-500/10 rounded-xl">Error: ${err}</div>`;
+                })
+                .listFrases();
+        }
+
+        /**
+         * Agrega una nueva frase al servidor
+         * Muestra spinner en el botón durante el proceso
+         */
+        document.getElementById('addFraseBtn').addEventListener('click', function () {
+            const condicion = document.getElementById('condicionSelect').value;
+            const input = document.getElementById('fraseInput');
+            const status = document.getElementById('fraseStatus');
+
+            if (!input.value.trim()) return;
+
+            const originalIcon = this.innerHTML;
+            this.innerHTML = '<span class="loader-spin scale-75"></span>';
+            this.disabled = true;
+
+            google.script.run
+                .withSuccessHandler(() => {
+                    this.innerHTML = originalIcon;
+                    this.disabled = false;
+                    status.innerHTML = '<span class="text-emerald-400 flex items-center gap-1"><span class="material-symbols-outlined text-xs">check</span> Guardado</span>';
+                    input.value = '';
+                    loadFrases();
+                    setTimeout(() => status.innerHTML = '', 2000);
+                })
+                .withFailureHandler((err) => {
+                    this.innerHTML = originalIcon;
+                    this.disabled = false;
+                    alert('Error: ' + err);
+                })
+                .addFrase(condicion, input.value.trim());
+        });
+
+        /**
+         * Elimina una frase por su número de fila
+         * Solicita confirmación antes de eliminar
+         * @param {number} rowNumber - Número de fila en la hoja de Google Sheets
+         */
+        function deleteFrase(rowNumber) {
+            if (!confirm('¿Eliminar esta frase?')) return;
+            google.script.run
+                .withSuccessHandler(loadFrases)
+                .deleteFraseByRow(rowNumber);
+        }
+
+        // =============================================================================
+        // 3.5 USUARIOS LOGIC - Gestión de usuarios (solo edición de campos permitidos)
+        // =============================================================================
+
+        /**
+         * Renderiza skeleton screens mientras cargan los usuarios
+         */
+        function renderUsuariosSkeleton() {
+            const cont = document.getElementById('usuariosList');
+            cont.innerHTML = '';
+            document.getElementById('usuariosEmpty').classList.add('hidden');
+
+            for (let i = 0; i < 3; i++) {
+                cont.innerHTML += `
+                    <div class="bg-slate-800/30 border border-white/5 rounded-xl p-4 animate-fade-in" style="animation-delay: ${i * 100}ms">
+                        <div class="flex gap-3 items-center">
+                            <div class="size-10 rounded-full skeleton"></div>
+                            <div class="flex-1 space-y-2">
+                                <div class="h-4 w-32 skeleton rounded"></div>
+                                <div class="h-3 w-48 skeleton rounded"></div>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        /**
+         * Renderiza la lista de usuarios
+         * Muestra: Codigo, Nombre, Estado (solo lectura), Ubicacion (solo lectura), Correo
+         * Permite editar: Codigo, Nombre, Correo
+         * @param {Array} list - Array de objetos {rowNumber, codigo, nombre, estado, ubicacion, correo}
+         */
+        function renderUsuarios(list) {
+            const cont = document.getElementById('usuariosList');
+            const empty = document.getElementById('usuariosEmpty');
+            cont.innerHTML = '';
+
+            const hasAny = list && list.length > 0;
+            if (!hasAny) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            list.forEach((user, index) => {
+                const card = document.createElement('div');
+                card.className = `group bg-slate-800/30 hover:bg-slate-800/50 border border-white/5 hover:border-white/10 rounded-xl p-4 transition-all duration-300 animate-fade-in`;
+                card.style.animationDelay = `${index * 50}ms`;
+
+                // Determinar color por estado
+                const estadoColor = user.estado === 'Activo' ? 'text-emerald-400' : 'text-slate-500';
+                const estadoIcon = user.estado === 'Activo' ? 'check_circle' : 'cancel';
+
+                card.innerHTML = `
+                    <div class="flex items-start gap-4">
+                        <div class="shrink-0 size-10 rounded-full bg-slate-700/50 border border-white/5 flex items-center justify-center text-slate-400">
+                            <span class="material-symbols-outlined text-lg">person</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-start justify-between mb-2">
+                                <div class="flex-1">
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <h4 class="text-sm font-bold text-white">${user.nombre || 'Sin nombre'}</h4>
+                                        <span class="${estadoColor} text-xs flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-xs">${estadoIcon}</span>
+                                            ${user.estado || 'N/A'}
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-slate-400">Código: <span class="text-slate-300">${user.codigo || 'N/A'}</span></p>
+                                    <p class="text-xs text-slate-400">Ubicación: <span class="text-slate-300">${user.ubicacion || 'N/A'}</span></p>
+                                    <p class="text-xs text-slate-400">Correo: <span class="text-slate-300">${user.correo || 'N/A'}</span></p>
+                                </div>
+                                <button onclick="editUsuario(${user.rowNumber}, '${user.codigo}', '${user.nombre}', '${user.correo}', '${user.estado}')" 
+                                        class="opacity-0 group-hover:opacity-100 p-1.5 text-slate-500 hover:text-primary hover:bg-primary/10 rounded-lg transition-all" 
+                                        title="Editar">
+                                    <span class="material-symbols-outlined text-base">edit</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                cont.appendChild(card);
+            });
+        }
+
+        /**
+         * Carga los usuarios desde el servidor
+         */
+        function loadUsuarios() {
+            renderUsuariosSkeleton();
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    renderUsuarios(res || []);
+                })
+                .withFailureHandler(function (err) {
+                    document.getElementById('usuariosList').innerHTML = `<div class="text-red-400 text-sm p-4 border border-red-500/20 bg-red-500/10 rounded-xl">Error: ${err}</div>`;
+                })
+                .listUsuarios();
+        }
+
+        /**
+         * Abre el modal de agregar nuevo usuario
+         */
+        document.getElementById('addUserBtn').addEventListener('click', function () {
+            // Limpiar el formulario
+            document.getElementById('addUserForm').reset();
+            // Mostrar el modal
+            document.getElementById('addUserModal').classList.remove('hidden');
+        });
+
+        /**
+         * Cierra el modal de agregar usuario
+         */
+        function closeAddModal() {
+            document.getElementById('addUserModal').classList.add('hidden');
+            document.getElementById('addUserForm').reset();
+        }
+
+        /**
+         * Maneja el envío del formulario de agregar usuario
+         */
+        document.getElementById('addUserForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const codigo = document.getElementById('addCodigo').value.trim();
+            const nombre = document.getElementById('addNombre').value.trim();
+            const correo = document.getElementById('addCorreo').value.trim();
+
+            if (!codigo || !nombre || !correo) {
+                alert('Todos los campos son obligatorios');
+                return;
+            }
+
+            // Deshabilitar botón durante el envío
+            const submitBtn = e.submitter || this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="loader-spin"></span>';
+
+            google.script.run
+                .withSuccessHandler(function () {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalText;
+                    alert('✓ Usuario agregado correctamente');
+                    closeAddModal();
+                    loadUsuarios();
+                })
+                .withFailureHandler(function (err) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalText;
+                    alert('Error al agregar usuario: ' + err);
+                })
+                .addUsuario(codigo, nombre, correo);
+        });
+
+        /**
+         * Abre el modal de edición con los datos del usuario
+         * @param {number} rowNumber - Número de fila en Google Sheets
+         * @param {string} currentCodigo - Código actual
+         * @param {string} currentNombre - Nombre actual
+         * @param {string} currentCorreo - Correo actual
+         * @param {string} currentEstado - Estado actual (Activo/Inactivo)
+         */
+        function editUsuario(rowNumber, currentCodigo, currentNombre, currentCorreo, currentEstado) {
+            // Llenar el formulario con los datos actuales
+            document.getElementById('editRowNumber').value = rowNumber;
+            document.getElementById('editCodigo').value = currentCodigo;
+            document.getElementById('editNombre').value = currentNombre;
+            document.getElementById('editCorreo').value = currentCorreo;
+
+            // Actualizar el toggle de estado (solo visual, no editable)
+            const toggle = document.getElementById('editEstadoToggle');
+            if (toggle && currentEstado) {
+                toggle.checked = (currentEstado === 'Activo');
+            }
+
+            // Mostrar el modal
+            document.getElementById('editUserModal').classList.remove('hidden');
+        }
+
+        /**
+         * Cierra el modal de edición
+         */
+        function closeEditModal() {
+            document.getElementById('editUserModal').classList.add('hidden');
+            document.getElementById('editUserForm').reset();
+        }
+
+        /**
+         * Maneja el envío del formulario de edición
+         */
+        document.getElementById('editUserForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const rowNumber = parseInt(document.getElementById('editRowNumber').value);
+            const codigo = document.getElementById('editCodigo').value.trim();
+            const nombre = document.getElementById('editNombre').value.trim();
+            const correo = document.getElementById('editCorreo').value.trim();
+
+            if (!codigo || !nombre || !correo) {
+                alert('Todos los campos son obligatorios');
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(function () {
+                    alert('✓ Usuario actualizado correctamente');
+                    closeEditModal();
+                    loadUsuarios();
+                })
+                .withFailureHandler(function (err) {
+                    alert('Error al actualizar usuario: ' + err);
+                })
+                .updateUsuario(rowNumber, codigo, nombre, correo);
+        });
+
+        // Cerrar modal al hacer clic en el fondo
+        document.getElementById('editUserModal').addEventListener('click', function (e) {
+            if (e.target === this) {
+                closeEditModal();
+            }
+        });
+
+        // =============================================================================
+        // 4. CSV LOGIC - Generación y descarga de reportes
+        // =============================================================================
+
+        /**
+         * Genera y descarga el archivo Excel de marcaciones
+         * Filtra por rango de fechas y genera archivo .xlsx con formato profesional
+         */
+        document.getElementById('descargarCsvBtn').addEventListener('click', function () {
+            const desde = document.getElementById('desdeInput').value;
+            const hasta = document.getElementById('hastaInput').value;
+            const status = document.getElementById('csvStatus');
+            const progress = document.getElementById('csvProgress');
+            const btn = this;
+
+            if (!desde || !hasta) {
+                status.innerHTML = '<span class="text-rose-400">Selecciona fechas válidas</span>';
+                return;
+            }
+
+            // Validar que "desde" sea anterior a "hasta"
+            if (new Date(desde) > new Date(hasta)) {
+                status.innerHTML = '<span class="text-rose-400">La fecha inicial debe ser anterior a la final</span>';
+                return;
+            }
+
+            // Mostrar estado de carga
+            progress.classList.remove('hidden');
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            status.innerHTML = '';
+
+            // Convertir formato yyyy-MM-dd a dd/MM/yyyy para el backend
+            const ddmm = (ymd) => {
+                const [y, m, d] = ymd.split('-');
+                return `${d}/${m}/${y}`;
+            };
+
+            google.script.run
+                .withSuccessHandler(function (csvContent) {
+                    progress.classList.add('hidden');
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-50');
+
+                    // Contar filas (restar 1 por el header)
+                    const rowCount = csvContent.split('\n').length - 1;
+                    status.innerHTML = `<span class="text-emerald-400">✓ Descargando ${rowCount} registros</span>`;
+
+                    // Crear blob CSV con BOM UTF-8 para correcta visualización de caracteres especiales
+                    const BOM = '\uFEFF';
+                    const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+
+                    // Descargar archivo CSV
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `Asistencias_${desde}_${hasta}.csv`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+
+                    setTimeout(() => status.innerHTML = '', 3000);
+                })
+                .withFailureHandler(function (err) {
+                    progress.classList.add('hidden');
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-50');
+                    status.innerHTML = `<span class="text-rose-400">Error: ${err}</span>`;
+                })
+                .getMarcacionCSV(ddmm(desde), ddmm(hasta));
+        });
+    </script>
+
+    <!-- Imagen decorativa en esquina inferior derecha -->
+    <img src="https://raw.githubusercontent.com/aalejandr12/BePresent/refs/heads/main/Hacemos%20tus%20envios%20faciles.png"
+        alt="Aeropost" class="corner-logo" loading="lazy" onerror="this.style.display='none'" />
+</body>
+
+</html>
